@@ -1,0 +1,19 @@
+{
+  "name": "amzkin-cap",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Kindle Cloud Reader 영어 소설 → 한국어 번역 자동화",
+  "scripts": {
+    "capture": "node src/capture.js",
+    "extract": "node src/extract.js",
+    "translate": "python src/translate.py",
+    "export": "python src/export.py",
+    "pipeline": "node src/run.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "openai": "^4.78.0",
+    "p-map": "^7.0.3",
+    "playwright": "^1.50.0"
+  }
+}

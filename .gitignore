@@ -1,0 +1,51 @@
+# ── 환경 변수 (절대 커밋 금지) ──
+.env
+.env.local
+.env.*.local
+
+# ── 출력 파일 (대용량, 개인 번역 결과) ──
+output/screenshots/
+output/screenshots-backup/
+output/text/
+output/translated/
+output/chapters/*.txt
+output/*.docx
+output/*.html
+output/*.md
+output/*.pdf
+
+# output/chapters/chapter_map.json 은 추적 (챕터 구조 참조용)
+
+# ── Node.js ──
+node_modules/
+npm-debug.log*
+
+# ── Python ──
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ── IDE ──
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Claude Code ──
+.claude/
+
+# ── Chrome 브라우저 데이터 ──
+.chrome-data/

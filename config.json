@@ -1,0 +1,9 @@
+{
+  "book_title": "Prince Lestat",
+  "start_page": 1,
+  "end_page": 458,
+  "screenshot_delay_ms": 1500,
+  "kindle_url": "https://read.amazon.com",
+  "output_format": ["docx", "html"],
+  "chunk_size": 3000
+}

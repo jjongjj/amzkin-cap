@@ -1,0 +1,15 @@
+# Claude API 번역 (메인)
+anthropic>=0.40.0
+
+# DeepL 번역 (대체)
+deepl>=1.18.0
+
+# 환경 변수
+python-dotenv>=1.0.0
+
+# OCR
+pytesseract>=0.3.10
+Pillow>=10.0.0
+
+# DOCX 출력
+python-docx>=1.1.0
