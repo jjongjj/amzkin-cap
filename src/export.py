@@ -1,4 +1,4 @@
-"""번역된 텍스트를 DOCX + HTML로 출력합니다.
+"""번역된 텍스트를 DOCX + HTML + EPUB으로 출력합니다.
 
 chapter_map.json 기준으로 챕터 순서와 제목을 결정합니다.
 (glob 알파벳 정렬 사용 안 함 — 순서 보장)
@@ -6,6 +6,7 @@ chapter_map.json 기준으로 챕터 순서와 제목을 결정합니다.
 출력:
     output/Prince_Lestat_번역.docx   (primary)
     output/Prince_Lestat_번역.html   (브라우저 미리보기용)
+    output/Prince_Lestat_번역.epub   (e-reader용 — Leaf 3 등)
 """
 
 import json
@@ -366,6 +367,204 @@ def export_html(chapters: list[dict], title: str, output_path: Path) -> None:
 
 
 # ──────────────────────────────────────────────
+# EPUB 출력
+# ──────────────────────────────────────────────
+
+EPUB_CSS = """\
+body {
+    font-family: serif;
+    font-size: 1em;
+    line-height: 1.8;
+    margin: 1em 1.5em;
+    color: #1a1a1a;
+    word-break: keep-all;
+}
+h1.book-title {
+    font-size: 1.8em;
+    font-weight: bold;
+    text-align: center;
+    margin: 2em 0 1em;
+    padding-bottom: 0.5em;
+    border-bottom: 2px solid #333;
+}
+h2.part-title {
+    font-size: 0.85em;
+    font-weight: bold;
+    letter-spacing: 0.15em;
+    color: #888;
+    text-align: center;
+    margin-top: 3em;
+    margin-bottom: 0.5em;
+    text-transform: uppercase;
+}
+h2.chapter-title {
+    font-size: 1.4em;
+    font-weight: bold;
+    text-align: center;
+    margin: 0.5em 0 0.3em;
+}
+p.narrator {
+    font-size: 0.85em;
+    color: #999;
+    text-align: center;
+    font-style: italic;
+    margin-bottom: 1.5em;
+}
+p {
+    margin: 0 0 0.8em 0;
+    text-align: justify;
+}
+p.scene-break {
+    text-align: center;
+    color: #bbb;
+    letter-spacing: 0.4em;
+    margin: 1.5em 0;
+}
+h3.section-title {
+    font-size: 1.1em;
+    font-weight: bold;
+    margin: 1.5em 0 0.5em;
+}
+"""
+
+
+def _blocks_to_html(blocks: list[dict], part: str, ch_title: str, narrator: str,
+                    show_part: bool) -> str:
+    """챕터 블록 목록을 EPUB용 XHTML 본문 문자열로 변환."""
+    parts: list[str] = []
+
+    if show_part and part and not part.startswith("_"):
+        parts.append(f'<h2 class="part-title">{_esc(part)}</h2>')
+
+    parts.append(f'<h2 class="chapter-title">{_esc(ch_title)}</h2>')
+
+    if narrator:
+        parts.append(f'<p class="narrator">— {_esc(narrator)} 의 시점 —</p>')
+
+    for block in blocks:
+        btype = block["type"]
+        content = _esc(block["content"])
+        if btype == "hr":
+            parts.append('<p class="scene-break">✦ ✦ ✦</p>')
+        elif btype in ("h1", "h2", "h3"):
+            parts.append(f'<h3 class="section-title">{content}</h3>')
+        else:
+            parts.append(f"<p>{content}</p>")
+
+    return "\n".join(parts)
+
+
+def export_epub(chapters: list[dict], title: str, output_path: Path,
+                author: str = "Anne Rice", language: str = "ko") -> None:
+    """EbookLib으로 EPUB 3 생성.
+
+    TOC, 챕터별 파일, 북마크 지원 구조로 생성.
+    Leaf 3(Android) e-reader 호환.
+    """
+    try:
+        from ebooklib import epub
+    except ImportError:
+        print("[Export] ebooklib 없음. pip install ebooklib")
+        raise
+
+    import uuid
+
+    book = epub.EpubBook()
+
+    # ── 메타데이터 ──
+    book.set_identifier(str(uuid.uuid4()))
+    book.set_title(title)
+    book.set_language(language)
+    book.add_author(author)
+    book.add_metadata("DC", "description", f"{title} — 한국어 번역")
+
+    # ── CSS ──
+    css = epub.EpubItem(
+        uid="style",
+        file_name="style.css",
+        media_type="text/css",
+        content=EPUB_CSS.encode("utf-8"),
+    )
+    book.add_item(css)
+
+    # ── 표지 페이지 ──
+    cover_html = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<!DOCTYPE html>'
+        '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ko" lang="ko">'
+        '<head><meta charset="utf-8"/>'
+        '<link rel="stylesheet" type="text/css" href="style.css"/>'
+        f'<title>{_esc(title)}</title>'
+        "</head><body>"
+        f'<h1 class="book-title">{_esc(title)}</h1>'
+        f'<p style="text-align:center;color:#666;font-size:0.9em;">{_esc(author)}</p>'
+        '<p style="text-align:center;color:#aaa;font-size:0.8em;margin-top:3em;">한국어 번역</p>'
+        "</body></html>"
+    )
+    cover_chapter = epub.EpubHtml(
+        uid="cover",
+        file_name="cover.xhtml",
+        title="표지",
+        lang="ko",
+    )
+    cover_chapter.content = cover_html.encode("utf-8")
+    cover_chapter.add_item(css)
+    book.add_item(cover_chapter)
+
+    # ── 챕터별 EPUB 아이템 생성 ──
+    epub_chapters: list[epub.EpubHtml] = [cover_chapter]
+    toc_items: list[epub.Link] = []
+    seen_parts: set[str] = set()
+
+    for chapter in chapters:
+        ch_id = chapter["id"]
+        ch_title = chapter["title"]
+        part = chapter["part"]
+        narrator = chapter["narrator"]
+        blocks = chapter["blocks"]
+
+        show_part = part and part not in seen_parts and not part.startswith("_")
+        if show_part:
+            seen_parts.add(part)
+
+        body_html = _blocks_to_html(blocks, part, ch_title, narrator, show_part)
+
+        xhtml = (
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<!DOCTYPE html>'
+            '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ko" lang="ko">'
+            '<head><meta charset="utf-8"/>'
+            '<link rel="stylesheet" type="text/css" href="style.css"/>'
+            f'<title>{_esc(ch_title)}</title>'
+            f'</head><body id="{ch_id}">'
+            f'{body_html}'
+            "</body></html>"
+        )
+
+        item = epub.EpubHtml(
+            uid=ch_id,
+            file_name=f"{ch_id}.xhtml",
+            title=ch_title,
+            lang="ko",
+        )
+        item.content = xhtml.encode("utf-8")
+        item.add_item(css)
+        book.add_item(item)
+        epub_chapters.append(item)
+        toc_items.append(epub.Link(f"{ch_id}.xhtml", ch_title, ch_id))
+
+    # ── TOC + spine ──
+    book.toc = tuple(toc_items)
+    book.spine = ["nav"] + epub_chapters  # type: ignore[list-item]
+
+    book.add_item(epub.EpubNcx())
+    book.add_item(epub.EpubNav())
+
+    epub.write_epub(str(output_path), book, {})
+    print(f"[Export] EPUB 저장: {output_path} ({output_path.stat().st_size // 1024:,} KB)")
+
+
+# ──────────────────────────────────────────────
 # 메인
 # ──────────────────────────────────────────────
 
@@ -399,6 +598,12 @@ def export() -> None:
     if "html" in output_formats:
         html_path = OUTPUT_DIR / f"{safe_title}_번역.html"
         export_html(chapters, title, html_path)
+
+    if "epub" in output_formats:
+        epub_path = OUTPUT_DIR / f"{safe_title}_번역.epub"
+        epub_author: str = config.get("epub_author", "")
+        epub_language: str = config.get("epub_language", "ko")
+        export_epub(chapters, title, epub_path, author=epub_author, language=epub_language)
 
     print("[Export] 완료!")
 

@@ -4,6 +4,8 @@
   "end_page": 458,
   "screenshot_delay_ms": 1500,
   "kindle_url": "https://read.amazon.com",
-  "output_format": ["docx", "html"],
+  "output_format": ["docx", "html", "epub"],
+  "epub_author": "Anne Rice",
+  "epub_language": "ko",
   "chunk_size": 3000
 }

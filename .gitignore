@@ -6,11 +6,14 @@
 # ── 출력 파일 (대용량, 개인 번역 결과) ──
 output/screenshots/
 output/screenshots-backup/
+output/*백업*/
+*백업*/
 output/text/
 output/translated/
 output/chapters/*.txt
 output/*.docx
 output/*.html
+output/*.epub
 output/*.md
 output/*.pdf
 

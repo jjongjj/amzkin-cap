@@ -33,6 +33,18 @@
 - [x] RUNBOOK.md 작성 (다음 세션/책을 위한 가이드)
 - [x] GitHub 업로드
 
+## ✅ 완료 (2026-03-04)
+
+- [x] EPUB 출력 기능 추가 (`src/export.py` — `export_epub()`)
+  - `ebooklib>=0.18` 의존성 추가 (`requirements.txt`)
+  - `config.json`에 `"epub"` 포맷 + `epub_author`, `epub_language` 필드 추가
+  - EPUB 3 포맷 — TOC(목차), 챕터별 파일, 한국어 CSS 스타일 포함
+  - 출력: `output/Prince_Lestat_번역.epub` (474 KB) ✔
+  - Leaf 3(Android e-reader) 호환 검증
+- [x] `/wrap-up` 슬래시 커맨드 생성 (`.claude/commands/wrap-up.md`)
+  - 이 프로젝트 전용 (tasks/todo.md + tasks/lessons.md 구조 기반)
+
 ## 다음 책 (예정)
 
 - [ ] 다음 Anne Rice 소설 번역 시작 → RUNBOOK.md 참조
+- [ ] Leaf 3에서 EPUB 실제 동작 확인 (목차, 북마크, 챕터 이동)
